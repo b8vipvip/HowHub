@@ -66,6 +66,29 @@ curl -fsS 'http://127.0.0.1:8099/?q=%E9%A6%96%E9%A1%B5%E5%88%97%E8%A1%A8%E6%A0%B
 if curl -fsS 'http://127.0.0.1:8099/?q=%E9%A6%96%E9%A1%B5%E5%88%97%E8%A1%A8%E6%A0%B7%E4%BE%8B' | grep -q 'TCL雷鸟电视查看和绑定酷狗账号'; then
     echo "Homepage search filter failed" >&2; exit 1
 fi
+# Literal search across title, summary and tag fields; fixture distractors
+# differ only where SQLite would otherwise interpret the search as a pattern.
+php <<'PHP'
+<?php
+require 'app/bootstrap.php';
+$insert = database()->prepare("INSERT OR IGNORE INTO guides (title,slug,summary,tags,status) VALUES (?,?,?,?,'published')");
+$insert->execute(['进度 100% 完成', 'ci-search-literal-percent', '', '']);
+$insert->execute(['进度 100 次完成', 'ci-search-percent-distractor', '', '']);
+$insert->execute(['下划线匹配样例', 'ci-search-literal-underscore', '使用 snake_case', '']);
+$insert->execute(['下划线干扰样例', 'ci-search-underscore-distractor', '使用 snakeXcase', '']);
+$insert->execute(['感叹号匹配样例', 'ci-search-literal-escape', '', '部署!检查']);
+$insert->execute(['感叹号干扰样例', 'ci-search-escape-distractor', '', '部署检查']);
+PHP
+for case in '100%:percent' 'snake_case:underscore' '部署!检查:escape'; do
+    query=${case%:*}
+    fixture=${case##*:}
+    results=$(curl -fsS --get --data-urlencode "q=$query" http://127.0.0.1:8099/)
+    grep -Fq "/guide/ci-search-literal-$fixture" <<< "$results"
+    if grep -Fq "/guide/ci-search-$fixture-distractor" <<< "$results"; then
+        echo "Search treated a literal keyword as a pattern: $query" >&2
+        exit 1
+    fi
+done
 echo 'Homepage list e2e passed: all published / no covers / search / drafts hidden'
 php -r 'require "app/bootstrap.php"; database()->prepare("INSERT OR REPLACE INTO users (username,password_hash) VALUES (?,?)")->execute(["testadmin",password_hash("test-password-12345", PASSWORD_DEFAULT)]);'
 login=$(mktemp)
