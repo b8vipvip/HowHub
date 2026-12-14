@@ -25,6 +25,8 @@ jobs:
         run: php tests/diagnostics.php
       - name: Streaming parser tests
         run: php tests/stream.php
+      - name: Site brand accessibility regression
+        run: php tests/site_brand.php
       - name: Smoke tests
         run: php tests/smoke.php
       - name: Universal HTML import tests
