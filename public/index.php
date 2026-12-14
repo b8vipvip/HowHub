@@ -42,10 +42,10 @@ if ($path === '/' && $method === 'GET') {
     $filters = ["g.status = 'published'"];
     $params = [];
     if ($q !== '') {
-        $filters[] = '(g.title LIKE :q1 OR g.summary LIKE :q2 OR g.tags LIKE :q3)';
-        $params[':q1'] = '%' . $q . '%';
-        $params[':q2'] = '%' . $q . '%';
-        $params[':q3'] = '%' . $q . '%';
+        // Search text is literal; only the surrounding wildcards implement substring matching.
+        $filters[] = "(g.title LIKE :q1 ESCAPE '!' OR g.summary LIKE :q2 ESCAPE '!' OR g.tags LIKE :q3 ESCAPE '!')";
+        $pattern = '%' . strtr($q, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        $params[':q1'] = $params[':q2'] = $params[':q3'] = $pattern;
     }
     if ($categorySlug !== '') {
         $filters[] = 'c.slug = :category';
