@@ -82,6 +82,7 @@
   const dialogList = document.getElementById('media-dialog-list');
   let imageTarget = 'body';
   let libraryTarget = 'body';
+  let libraryLoadVersion = 0;
   let selectedImage = null;
   let lastSelection = null;
 
@@ -408,6 +409,9 @@
     await loadLibrary(kind);
   }
   async function loadLibrary(kind = 'all') {
+    if (!dialog.open) return;
+    const version = ++libraryLoadVersion;
+    const isCurrent = () => dialog.open && version === libraryLoadVersion;
     dialogList.textContent = '正在读取素材…';
     document.querySelectorAll('[data-media-kind]').forEach(el => {
       el.classList.toggle('active', el.dataset.mediaKind === kind);
@@ -417,6 +421,7 @@
       const response = await fetch('/admin/media/list?kind=' + encodeURIComponent(kind), { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw new Error('素材列表读取失败');
       const data = await response.json();
+      if (!isCurrent()) return;
       dialogList.replaceChildren();
       if (!data.assets.length) { dialogList.textContent = '暂无素材，可使用上方上传按钮添加。'; return; }
       data.assets.forEach(asset => {
@@ -452,7 +457,11 @@
         });
         dialogList.append(item);
       });
-    } catch (err) { reportClientFailure('media', 'list_ui'); dialogList.textContent = err.message; }
+    } catch (err) {
+      if (!isCurrent()) return;
+      reportClientFailure('media', 'list_ui');
+      dialogList.textContent = err.message;
+    }
   }
 
   document.querySelectorAll('[data-media-kind]').forEach(button => {
