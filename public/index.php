@@ -28,6 +28,7 @@ try {
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = rtrim($path, '/') ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$isPublicRead = in_array($method, ['GET', 'HEAD'], true);
 
 if ($path === '/healthz') {
     header('Content-Type: application/json; charset=utf-8');
@@ -35,7 +36,7 @@ if ($path === '/healthz') {
     exit;
 }
 
-if ($path === '/' && $method === 'GET') {
+if ($path === '/' && $isPublicRead) {
     $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100);
     $categorySlug = mb_substr(trim((string)($_GET['category'] ?? '')), 0, 100);
     $categories = $pdo->query('SELECT name, slug FROM categories ORDER BY sort_order, id')->fetchAll();
@@ -97,7 +98,7 @@ if ($path === '/' && $method === 'GET') {
     exit;
 }
 
-if (preg_match('~^/guide/([^/]+)$~u', $path, $match) && $method === 'GET') {
+if (preg_match('~^/guide/([^/]+)$~u', $path, $match) && $isPublicRead) {
     $slug = rawurldecode($match[1]);
     $stmt = $pdo->prepare('SELECT * FROM guides WHERE slug=?');
     $stmt->execute([$slug]);
@@ -105,7 +106,9 @@ if (preg_match('~^/guide/([^/]+)$~u', $path, $match) && $method === 'GET') {
     if (!$guide || ($guide['status'] !== 'published' && !logged_in())) {
         error_page(404, '指南未找到', '这篇指南可能已移动或尚未发布。');
     }
-    $pdo->prepare('UPDATE guides SET views=views+1 WHERE id=?')->execute([$guide['id']]);
+    if ($method === 'GET') {
+        $pdo->prepare('UPDATE guides SET views=views+1 WHERE id=?')->execute([$guide['id']]);
+    }
     $body = sanitize_content($guide['body_html']);
     // The public reading page has no site top navigation, category labels,
     // breadcrumb trail or table-of-contents sidebar.

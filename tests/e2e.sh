@@ -19,6 +19,14 @@ test "$maintenance_status" = 503
 curl -fsS http://127.0.0.1:8099/ | grep -q 'TCL雷鸟电视查看和绑定酷狗账号'
 curl -fsS http://127.0.0.1:8099/guide/tcl-leiniao-kugou-account | grep -q '不要点微信图标绑定'
 
+# Public HEAD follows GET routing without recording a read.
+views_before_head=$(php -r 'require "app/bootstrap.php"; echo database()->query("SELECT views FROM guides WHERE slug=\x27tcl-leiniao-kugou-account\x27")->fetchColumn();')
+test "$(curl -sSI -o /dev/null -w '%{http_code}' http://127.0.0.1:8099/)" = 200
+test "$(curl -sSI -o /dev/null -w '%{http_code}' http://127.0.0.1:8099/guide/tcl-leiniao-kugou-account)" = 200
+test "$(curl -sSI -o /dev/null -w '%{http_code}' http://127.0.0.1:8099/guide/ci-head-missing)" = 404
+views_after_head=$(php -r 'require "app/bootstrap.php"; echo database()->query("SELECT views FROM guides WHERE slug=\x27tcl-leiniao-kugou-account\x27")->fetchColumn();')
+test "$views_before_head" = "$views_after_head"
+
 # Article detail is a focused reading view: no topbar, category name or TOC sidebar.
 article_html=$(curl -fsS http://127.0.0.1:8099/guide/tcl-leiniao-kugou-account)
 ARTICLE_HTML="$article_html" php -r '
