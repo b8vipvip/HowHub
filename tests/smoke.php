@@ -17,6 +17,11 @@ foreach (['onclick', '<script', 'javascript:'] as $unsafe) {
 [$html, $toc] = render_with_toc($guide['body_html']);
 if (count($toc) !== 3 || !str_contains($html, 'id="section-1"')) throw new RuntimeException('目录生成失败');
 echo "HowHub smoke passed: seed / images / slug / sanitize / TOC\n";
+// Published table accessibility regression.
+$table = sanitize_content('<table><caption>Plan limits</caption><thead><tr><th scope="COL">Plan</th><th scope="other">Seats</th></tr></thead><tbody><tr><th scope="row">Basic</th><td scope="col">1</td></tr></tbody></table>');
+foreach (['<caption>Plan limits</caption>', '<th scope="col">Plan</th>', '<th scope="row">Basic</th>', '<th>Seats</th>', '<td>1</td>'] as $expected) {
+    if (!str_contains($table, $expected)) throw new RuntimeException('表格无障碍结构异常: ' . $expected);
+}
 // Asset migration and editor media class whitelist.
 if (!$pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='media_assets'")->fetchColumn()) throw new RuntimeException('素材表没有建立');
 $img = sanitize_content('<figure><img src="/uploads/test/test.png" class="guide-img-small" style="position:absolute" onerror="x"></figure>');

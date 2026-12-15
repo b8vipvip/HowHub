@@ -139,7 +139,7 @@ function sanitize_content(string $html): string
     if (!$root) {
         return '';
     }
-    $allowed = array_fill_keys(['p', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'img', 'figure', 'figcaption', 'video', 'audio', 'hr', 'br', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span', 'math', 'mrow', 'mi', 'mn', 'mo', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mtext', 'munder', 'mover', 'munderover', 'mtable', 'mtr', 'mtd'], true);
+    $allowed = array_fill_keys(['p', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'img', 'figure', 'figcaption', 'video', 'audio', 'hr', 'br', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span', 'math', 'mrow', 'mi', 'mn', 'mo', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mtext', 'munder', 'mover', 'munderover', 'mtable', 'mtr', 'mtd'], true);
     $blocked = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'svg', 'input', 'button', 'textarea', 'select', 'template'];
     $walk = function (DOMNode $node) use (&$walk, $allowed, $blocked): void {
         foreach (iterator_to_array($node->childNodes) as $child) {
@@ -155,7 +155,7 @@ function sanitize_content(string $html): string
                 continue;
             }
             $walk($child);
-            if (!isset($allowed[$tag])) {
+            if (!isset($allowed[$tag]) || ($tag === 'caption' && strtolower($node->nodeName) !== 'table')) {
                 while ($child->firstChild !== null) {
                     $node->insertBefore($child->firstChild, $child);
                 }
@@ -170,6 +170,7 @@ function sanitize_content(string $html): string
             $alt = $tag === 'img' ? mb_substr($child->getAttribute('alt'), 0, 200) : '';
             $colspan = in_array($tag, ['th','td'], true) ? (int)$child->getAttribute('colspan') : 0;
             $rowspan = in_array($tag, ['th','td'], true) ? (int)$child->getAttribute('rowspan') : 0;
+            $scope = $tag === 'th' ? strtolower($child->getAttribute('scope')) : '';
             while ($child->attributes->length > 0) {
                 $child->removeAttributeNode($child->attributes->item(0));
             }
@@ -200,6 +201,9 @@ function sanitize_content(string $html): string
             if (in_array($tag, ['th','td'], true)) {
                 if ($colspan >= 2 && $colspan <= 20) $child->setAttribute('colspan',(string)$colspan);
                 if ($rowspan >= 2 && $rowspan <= 50) $child->setAttribute('rowspan',(string)$rowspan);
+            }
+            if (in_array($scope, ['row', 'col', 'rowgroup', 'colgroup'], true)) {
+                $child->setAttribute('scope', $scope);
             }
             if ($safeClass !== '') $child->setAttribute('class', $safeClass);
             if ($safeStyle !== '') $child->setAttribute('style', $safeStyle);
