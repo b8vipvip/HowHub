@@ -21,6 +21,8 @@ jobs:
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Browser script syntax
         run: node --check public/assets/site.js
+      - name: Asset-picker request order regression
+        run: node tests/media_dialog.mjs
       - name: Diagnostics unit tests
         run: php tests/diagnostics.php
       - name: Streaming parser tests
