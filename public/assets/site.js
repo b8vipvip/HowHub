@@ -122,9 +122,15 @@
       messageText('已进入 HTML 源码模式。可直接编辑代码，保存时由服务端过滤危险标签。');
       return;
     }
+    const sourceSnapshot = sourceEditor.value;
     sourceToggle.disabled = true;
     try {
-      const clean = await cleanHtml(sourceEditor.value);
+      const clean = await cleanHtml(sourceSnapshot);
+      if (!sourceMode) return;
+      if (sourceEditor.value !== sourceSnapshot) {
+        messageText('校验期间有新的源码修改，已保留。请再次切换以校验最新内容。');
+        return;
+      }
       editor.innerHTML = clean;
       selectImage(null);
       setSourceMode(false);

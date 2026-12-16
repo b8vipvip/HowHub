@@ -25,6 +25,8 @@ jobs:
         run: php tests/diagnostics.php
       - name: Streaming parser tests
         run: php tests/stream.php
+      - name: Editor source-switch regression
+        run: node --test tests/editor_source_switch.mjs
       - name: Smoke tests
         run: php tests/smoke.php
       - name: Universal HTML import tests
