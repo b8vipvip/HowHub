@@ -138,7 +138,8 @@ if (in_array($method,['GET','HEAD'],true) && preg_match('~^/media/stream/([1-9][
     $streamMax=$asset['mime']==='video/mp4'?128*1024*1024:30*1024*1024;
     if ($size===false || $size<128 || $size>$streamMax) error_page(404,'媒体不可用','媒体文件超出可播放范围');
     $start=0;$end=$size-1;$partial=false;
-    $range=(string)($_SERVER['HTTP_RANGE']??'');
+    // RFC 9110 defines Range handling for GET, not for HEAD probes.
+    $range=$method==='GET' ? (string)($_SERVER['HTTP_RANGE']??'') : '';
     if ($range!=='') {
         if (!preg_match('/^bytes=([0-9]*)-([0-9]*)$/D',$range,$pieces) ||
             ($pieces[1]==='' && $pieces[2]==='')) {
