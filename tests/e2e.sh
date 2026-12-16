@@ -109,6 +109,14 @@ test "$video_partial" = '206'
 video_invalid=$(curl -sS -H 'Range: bytes=999999-' -o /dev/null -w '%{http_code}' \
   "http://127.0.0.1:8099/media/stream/$stream_id")
 test "$video_invalid" = '416'
+
+# Range applies to GET only; a HEAD probe must describe the entire stream.
+for probe_range in 'bytes=0-23' 'bytes=999999-'; do
+  video_head=$(curl -sSI -H "Range: $probe_range" "http://127.0.0.1:8099/media/stream/$stream_id" | tr -d '\r')
+  test "$(awk 'NR == 1 { print $2 }' <<<"$video_head")" = '200'
+  grep -qi '^Content-Length: 524$' <<<"$video_head"
+  if grep -qi '^Content-Range:' <<<"$video_head"; then exit 1; fi
+done
 curl -fsS "http://127.0.0.1:8099/guide/ci-original-av-stream" | grep -q 'media/stream'
 php <<'PHP'
 <?php
