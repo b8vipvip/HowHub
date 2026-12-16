@@ -183,7 +183,7 @@ if (in_array($method,['GET','HEAD'],true) && preg_match('~^/media/stream/([1-9][
 }
 
 // 文档存储在非公开的 storage 下，仅以附件形式提供下载。
-if ($method === 'GET' && preg_match('~^/file/(\d+)$~', $path, $match)) {
+if (in_array($method, ['GET', 'HEAD'], true) && preg_match('~^/file/(\d+)$~', $path, $match)) {
     $q = $pdo->prepare("SELECT * FROM media_assets WHERE id=? AND kind='file'");
     $q->execute([(int)$match[1]]);
     $asset = $q->fetch();
@@ -197,7 +197,7 @@ if ($method === 'GET' && preg_match('~^/file/(\d+)$~', $path, $match)) {
     header('Content-Disposition: attachment; filename="download"; filename*=UTF-8\'\'' . rawurlencode($asset['original_name']));
     header('Content-Length: ' . filesize($filePath));
     header('Cache-Control: private, no-store');
-    readfile($filePath);
+    if ($method === 'GET') readfile($filePath);
     exit;
 }
 
