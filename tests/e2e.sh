@@ -99,6 +99,7 @@ test -n "$stream_id"
 video_private=$(curl -sS -o /dev/null -w '%{http_code}' \
   "http://127.0.0.1:8099/media/stream/$stream_id")
 test "$video_private" = '404'
+test "$(curl -sSI -o /dev/null -w '%{http_code}' "http://127.0.0.1:8099/file/$stream_id")" = '404'
 video_admin=$(curl -sS -b "$jar" -o /dev/null -w '%{http_code}' \
   "http://127.0.0.1:8099/media/stream/$stream_id")
 test "$video_admin" = '200'
@@ -106,6 +107,10 @@ php -r 'require "app/bootstrap.php"; database()->exec("UPDATE guides SET status=
 video_partial=$(curl -sS -H 'Range: bytes=0-23' -o /dev/null -w '%{http_code}' \
   "http://127.0.0.1:8099/media/stream/$stream_id")
 test "$video_partial" = '206'
+# A published attachment should be discoverable without downloading its body.
+download_head=$(curl -fsSI "http://127.0.0.1:8099/file/$stream_id" | tr -d '\r')
+grep -qi '^Content-Disposition: attachment;' <<<"$download_head"
+grep -qi '^Content-Length: 524$' <<<"$download_head"
 video_invalid=$(curl -sS -H 'Range: bytes=999999-' -o /dev/null -w '%{http_code}' \
   "http://127.0.0.1:8099/media/stream/$stream_id")
 test "$video_invalid" = '416'
