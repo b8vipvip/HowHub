@@ -81,6 +81,8 @@
   const dialog = document.getElementById('media-dialog');
   const dialogList = document.getElementById('media-dialog-list');
   let imageTarget = 'body';
+  let coverRevision = 0;
+  const coverUploadStatus = '正在上传封面…';
   let libraryTarget = 'body';
   let selectedImage = null;
   let lastSelection = null;
@@ -372,7 +374,12 @@
     insertNode(paragraph);
     messageText('文档链接已插入，请记得保存教程。');
   }
+  function invalidateCoverUpload() {
+    coverRevision++;
+    if (message.textContent === coverUploadStatus) messageText('');
+  }
   function setCover(src) {
+    invalidateCoverUpload();
     cover.value = src;
     preview.replaceChildren();
     if (!src) return;
@@ -383,9 +390,14 @@
   }
   async function uploadFile(file, destination = 'body') {
     if (!file) return;
-    messageText('正在上传文件…');
+    // The upload may still finish in the media library, but only the latest
+    // cover action may change the form or report an error about the cover.
+    const revision = destination === 'cover' ? ++coverRevision : null;
+    const isObsoleteCover = () => revision !== null && revision !== coverRevision;
+    messageText(revision === null ? '正在上传文件…' : coverUploadStatus);
     try {
       const asset = await uploadAsset(file, token);
+      if (isObsoleteCover()) return;
       if (destination === 'cover') {
         if (asset.kind !== 'image') throw new Error('封面必须使用图片');
         setCover(asset.url);
@@ -396,6 +408,7 @@
       else insertFile(asset.url, asset.original_name);
       messageText('上传成功；请保存教程以应用内容修改。');
     } catch (error) {
+      if (isObsoleteCover()) return;
       reportClientFailure('media', 'upload_ui');
       messageText(error.message || '上传失败，请重试。', true);
     }
@@ -542,8 +555,9 @@
   document.getElementById('cover-library').addEventListener('click', () => showLibrary('cover', 'image'));
   document.getElementById('cover-clear').addEventListener('click', () => setCover(''));
   picker.addEventListener('change', async () => {
-    await uploadFile(picker.files?.[0], imageTarget);
+    const file = picker.files?.[0];
     picker.value = '';
+    await uploadFile(file, imageTarget);
   });
   // Other webpages put both text/html and text/plain into the clipboard. Clean rich HTML
   // on the server before inserting it; never allow foreign scripts/styles/event handlers.
@@ -678,6 +692,7 @@
       }
     });
   }
+  cover.addEventListener('input', invalidateCoverUpload);
   cover.addEventListener('change', () => {
     if (/^(https?:\/\/|\/uploads\/)/.test(cover.value)) setCover(cover.value);
     else preview.replaceChildren();
