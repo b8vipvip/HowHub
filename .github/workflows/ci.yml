@@ -23,6 +23,8 @@ jobs:
         run: node --check public/assets/site.js
       - name: Diagnostics unit tests
         run: php tests/diagnostics.php
+      - name: Editor preview snapshot tests
+        run: node --test tests/editor_preview.mjs
       - name: Streaming parser tests
         run: php tests/stream.php
       - name: Smoke tests

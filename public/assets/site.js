@@ -137,14 +137,23 @@
     }
   });
   previewButton.addEventListener('click', async () => {
+    const titleValue = () => form.querySelector('input[name="title"]')?.value || '';
+    const summaryValue = () => form.querySelector('textarea[name="summary"]')?.value || '';
+    const bodySnapshot = currentHtml();
+    const titleSnapshot = titleValue();
+    const summarySnapshot = summaryValue();
     previewButton.disabled = true;
     messageText('正在生成当前未保存正文的安全预览…');
     try {
-      const clean = await cleanHtml(currentHtml());
+      const clean = await cleanHtml(bodySnapshot);
+      if (currentHtml() !== bodySnapshot || titleValue() !== titleSnapshot || summaryValue() !== summarySnapshot) {
+        messageText('生成预览期间文章有修改。已保留最新内容，请再次预览。');
+        return;
+      }
       // No same-origin access, scripts, forms, or active content in preview.
       const escapeText = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-      const currentTitle = escapeText(form.querySelector('input[name="title"]')?.value || '未命名教程');
-      const currentSummary = escapeText(form.querySelector('textarea[name="summary"]')?.value || '');
+      const currentTitle = escapeText(titleSnapshot || '未命名教程');
+      const currentSummary = escapeText(summarySnapshot);
       previewFrame.srcdoc = '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/style.css"><style>body{background:#fff;padding:25px;margin:0}.article-content{max-width:850px;margin:auto}@media(max-width:600px){body{padding:15px}}</style></head><body><main class="reader-article"><header class="article-heading"><h1>' + currentTitle + '</h1><p>' + currentSummary + '</p></header><article class="article-content">' + clean + '</article></main></body></html>';
       previewDialog.showModal();
       messageText('预览的是编辑器当前内容，没有保存或发布。');
