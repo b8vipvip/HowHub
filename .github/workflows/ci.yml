@@ -27,6 +27,8 @@ jobs:
         run: php tests/stream.php
       - name: Smoke tests
         run: php tests/smoke.php
+      - name: Editor import source-change regression
+        run: node --test tests/editor-import-source-change.test.mjs
       - name: Universal HTML import tests
         run: php tests/universal_import.php
       - name: URL and video import tests
