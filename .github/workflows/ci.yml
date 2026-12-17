@@ -23,6 +23,8 @@ jobs:
         run: node --check public/assets/site.js
       - name: Diagnostics unit tests
         run: php tests/diagnostics.php
+      - name: Media replacement feedback regression
+        run: node --test tests/media_replace_feedback.mjs
       - name: Streaming parser tests
         run: php tests/stream.php
       - name: Smoke tests

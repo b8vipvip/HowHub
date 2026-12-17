@@ -323,7 +323,7 @@
     return selectedImage?.closest('figure') || selectedImage;
   }
   function replaceSelected(src) {
-    if (selectedImage?.isConnected) {
+    if (selectedImage?.isConnected && editor.contains(selectedImage)) {
       selectedImage.src = src;
       messageText('已替换选中的图片，请记得保存教程。');
       return true;
@@ -444,7 +444,11 @@
             setCover(asset.url);
           } else if (libraryTarget === 'replace') {
             if (asset.kind !== 'image') return;
-            if (!replaceSelected(asset.url)) messageText('请先点击正文中的图片，再尝试替换。', true);
+            if (!replaceSelected(asset.url)) {
+              dialog.close();
+              messageText('请先点击正文中的图片，再尝试替换。', true);
+              return;
+            }
           } else if (asset.kind === 'image') insertImage(asset.url, asset.original_name);
           else insertFile(asset.url, asset.original_name);
           dialog.close();
