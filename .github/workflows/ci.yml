@@ -20,9 +20,7 @@ jobs:
       - name: PHP syntax
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Browser script syntax
-        run: |
-          node --check public/assets/site.js
-          node --test tests/editor-ai-undo.test.mjs
+        run: node --check public/assets/site.js
       - name: Diagnostics unit tests
         run: php tests/diagnostics.php
       - name: Streaming parser tests
@@ -51,6 +49,8 @@ jobs:
         run: php tests/agent_claim_checks.php
       - name: Primary-source consensus, freshness and revocation tests
         run: php tests/agent_fact_consensus.php
+      - name: Editor AI undo draft protection
+        run: node --test tests/editor-ai-undo.test.mjs
       - name: Agent runtime prerequisite diagnostics
         run: php tests/agent_runtime.php && php bin/agent-check.php > /tmp/howhub-agent-check.json
       - name: Async original video provider adapter tests
