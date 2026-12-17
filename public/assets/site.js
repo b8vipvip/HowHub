@@ -44,8 +44,11 @@
     const token = document.querySelector('input[name="csrf_token"]')?.value;
     const status = document.getElementById('media-status');
     uploadInput.addEventListener('change', async () => {
-      if (!token) return;
+      if (!token || uploadInput.disabled) return;
       const files = [...uploadInput.files];
+      if (!files.length) return;
+      // Reloading for one batch must not interrupt a second active batch.
+      uploadInput.disabled = true;
       let saved = 0;
       const errors = [];
       for (const file of files) {
@@ -53,8 +56,12 @@
         try { await uploadAsset(file, token); saved++; } catch (err) { errors.push(`${file.name}: ${err.message}`); reportClientFailure('media', 'upload_ui'); }
       }
       status.textContent = `成功 ${saved} 个` + (errors.length ? `；失败 ${errors.length} 个：${errors.join('；')}` : '，正在刷新列表');
-      if (saved) window.location.reload();
       uploadInput.value = '';
+      if (saved) {
+        window.location.reload();
+      } else {
+        uploadInput.disabled = false;
+      }
     });
   }
 
