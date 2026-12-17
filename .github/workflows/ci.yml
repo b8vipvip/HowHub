@@ -35,6 +35,8 @@ jobs:
         run: php tests/agent.php
       - name: Autonomous source research, provenance and rich format tests
         run: php tests/agent_research.php
+      - name: Media library upload batch regression
+        run: node --test tests/media-upload-batch.test.mjs
       - name: Topic-only original content and multimodal workflow tests
         run: php tests/agent_topic.php
       - name: Second-pass quality and original AV tests
