@@ -63,3 +63,5 @@ jobs:
         run: bash tests/e2e.sh
       - name: Verified update and rollback integration test
         run: sudo env HOWHUB_PHP="$(command -v php)" HOWHUB_WEB_USER=www-data bash tests/update.sh
+      - name: Editor import stream ownership
+        run: node --test tests/editor-import-single-stream.test.mjs
