@@ -581,10 +581,18 @@
   });
 
   const importButton = document.getElementById('ai-import-generate');
+  const urlImportButton = document.getElementById('url-import-generate');
+  let importInFlight = false;
+  function setImportInFlight(active) {
+    importInFlight = active;
+    if (importButton) importButton.disabled = active;
+    if (urlImportButton) urlImportButton.disabled = active;
+  }
   const importInput = document.getElementById('ai-source-html');
   const importStatus = document.getElementById('ai-import-status');
   if (importButton && importInput && importStatus) {
     importButton.addEventListener('click', async () => {
+      if (importInFlight) return;
       const source = importInput.value.trim();
       if (!source) { importStatus.textContent = '请先粘贴网页代码或文章内容。'; importInput.focus(); return; }
       if (new Blob([source]).size > 300000) { importStatus.textContent = '内容不能超过 300KB。'; return; }
@@ -594,7 +602,7 @@
       data.append('csrf_token', token);
       data.append('html', source);
       data.append('source_url', document.getElementById('ai-source-url')?.value.trim() || '');
-      importButton.disabled = true;
+      setImportInFlight(true);
       importStatus.textContent = 'AI 正在提取网页正文并生成 HTML，将自动填入下方源码编辑器…';
       try {
         const result = await readAIStream('/admin/import/generate/stream', data, document.getElementById('ai-import-live'));
@@ -623,15 +631,15 @@
         reportClientFailure('ai', 'html_import_ui');
         importStatus.textContent = 'AI 导入失败：' + (err.message || '网络错误') + '（原始输入和当前文章均保留，可重试）';
       } finally {
-        importButton.disabled = false;
+        setImportInFlight(false);
       }
     });
   }
-  const urlImportButton = document.getElementById('url-import-generate');
   const urlImportInput = document.getElementById('url-import-input');
   const urlImportStatus = document.getElementById('url-import-status');
   if (urlImportButton && urlImportInput && urlImportStatus) {
     urlImportButton.addEventListener('click', async () => {
+      if (importInFlight) return;
       const sourceUrl = urlImportInput.value.trim();
       if (!/^https?:\/\//i.test(sourceUrl)) {
         urlImportStatus.textContent = '请填写完整的 http:// 或 https:// 来源链接。';
@@ -643,8 +651,7 @@
       const payload = new FormData();
       payload.append('csrf_token', token);
       payload.append('url', sourceUrl);
-      urlImportButton.disabled = true;
-      if (importButton) importButton.disabled = true;
+      setImportInFlight(true);
       urlImportStatus.textContent = '正在获取链接并分析内容类型、转存可用资源…';
       try {
         const result = await readAIStream('/admin/import/url/stream', payload, document.getElementById('ai-import-live'));
@@ -673,8 +680,7 @@
         reportClientFailure('ai','url_import_ui');
         urlImportStatus.textContent = '链接导入失败：' + (err.message || '网络错误') + '；编辑器未改变，可修正链接后重试。';
       } finally {
-        urlImportButton.disabled = false;
-        if (importButton) importButton.disabled = false;
+        setImportInFlight(false);
       }
     });
   }
