@@ -29,6 +29,8 @@ jobs:
         run: php tests/smoke.php
       - name: Universal HTML import tests
         run: php tests/universal_import.php
+      - name: Editor source-switch regression
+        run: node --test tests/editor_source_switch.mjs
       - name: URL and video import tests
         run: php tests/url_import.php
       - name: Compliant discovery agent tests
