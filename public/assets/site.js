@@ -77,7 +77,7 @@
   const optimizeButton = document.getElementById('editor-ai-optimize');
   const undoOptimizeButton = document.getElementById('editor-ai-undo');
   let sourceMode = false;
-  let previousAIHtml = null;
+  let aiUndo = null;
   const dialog = document.getElementById('media-dialog');
   const dialogList = document.getElementById('media-dialog-list');
   let imageTarget = 'body';
@@ -259,6 +259,14 @@
     }
   }
 
+  function applyAIHtml(original, html, undoLabel) {
+    sourceEditor.value = html;
+    aiUndo = {original, applied: sourceEditor.value};
+    setSourceMode(true);
+    undoOptimizeButton.textContent = undoLabel;
+    undoOptimizeButton.hidden = false;
+  }
+
   optimizeButton.addEventListener('click', async () => {
     const original = currentHtml();
     if (!original.trim()) { messageText('请输入正文后再进行 AI 优化。', true); return; }
@@ -272,11 +280,7 @@
     try {
       const data = await readAIStream('/admin/guides/optimize/stream', formData, document.getElementById('ai-optimize-live'));
       if (currentHtml() !== original) throw new Error('AI 运行期间正文已经变化，为避免覆盖新内容，未应用优化；请重新操作');
-      previousAIHtml = original;
-      sourceEditor.value = data.html;
-      setSourceMode(true);
-      undoOptimizeButton.hidden = false;
-      undoOptimizeButton.textContent = '撤销 AI 优化';
+      applyAIHtml(original, data.html, '撤销 AI 优化');
       sourceEditor.focus();
       messageText(`AI 优化 HTML 已填入源码编辑器，已保留 ${data.image_count} 张原图。请预览后再保存；可以撤销本次优化。`);
     } catch (err) {
@@ -285,10 +289,12 @@
     } finally { optimizeButton.disabled = false; }
   });
   undoOptimizeButton.addEventListener('click', () => {
-    if (previousAIHtml === null) return;
-    sourceEditor.value = previousAIHtml;
+    if (!aiUndo) return;
+    if (currentHtml() !== aiUndo.applied &&
+        !window.confirm('当前正文与 AI 填入的版本不同。继续撤销会替换当前正文，后续修改将丢失。确定继续？')) return;
+    sourceEditor.value = aiUndo.original;
     setSourceMode(true);
-    previousAIHtml = null;
+    aiUndo = null;
     undoOptimizeButton.hidden = true;
     messageText('已恢复本次 AI 操作前的 HTML，请记得保存或继续编辑。');
   });
@@ -599,11 +605,7 @@
       try {
         const result = await readAIStream('/admin/import/generate/stream', data, document.getElementById('ai-import-live'));
         if (currentHtml() !== original) throw new Error('AI 生成期间你已修改正文，为避免覆盖修改未自动填入。请重试');
-        previousAIHtml = original;
-        sourceEditor.value = result.html;
-        setSourceMode(true);
-        undoOptimizeButton.textContent = '撤销 AI 导入';
-        undoOptimizeButton.hidden = false;
+        applyAIHtml(original, result.html, '撤销 AI 导入');
         sourceEditor.scrollIntoView({ behavior: 'smooth', block: 'center' });
         sourceEditor.focus();
         const saved = Number(result.localized_count || 0);
@@ -649,11 +651,7 @@
       try {
         const result = await readAIStream('/admin/import/url/stream', payload, document.getElementById('ai-import-live'));
         if (currentHtml() !== original) throw new Error('生成期间正文已被修改，为避免覆盖编辑器内容，结果未应用');
-        previousAIHtml = original;
-        sourceEditor.value = result.html;
-        setSourceMode(true);
-        undoOptimizeButton.textContent = '撤销链接导入';
-        undoOptimizeButton.hidden = false;
+        applyAIHtml(original, result.html, '撤销链接导入');
         const titleInput = form.querySelector('input[name="title"]');
         if (titleInput && !titleInput.value.trim() && result.suggested_title) {
           titleInput.value = String(result.suggested_title).slice(0, 180);

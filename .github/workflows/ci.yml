@@ -20,7 +20,9 @@ jobs:
       - name: PHP syntax
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Browser script syntax
-        run: node --check public/assets/site.js
+        run: |
+          node --check public/assets/site.js
+          node --test tests/editor-ai-undo.test.mjs
       - name: Diagnostics unit tests
         run: php tests/diagnostics.php
       - name: Streaming parser tests
