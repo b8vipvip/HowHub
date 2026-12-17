@@ -74,3 +74,21 @@ test('an entirely failed batch unlocks the picker without reloading and can be r
   await retry;
   assert.equal(h.reloads(), 1);
 });
+
+test('a mixed batch keeps named failures visible and permits retry without resending successful files', async () => {
+  const h = setup();
+  const batch = h.select('saved.txt', 'failed.txt');
+  h.requests[0].finish();
+  await new Promise(setImmediate);
+  h.requests[1].finish(false);
+  await batch;
+  assert.equal(h.reloads(), 0);
+  assert.equal(h.input.disabled, false);
+  assert.match(h.status.textContent, /成功 1 个.*失败 1 个.*failed\.txt/);
+  assert.doesNotMatch(h.status.textContent, /saved\.txt/);
+  const retry = h.select('failed.txt');
+  h.requests[2].finish();
+  await retry;
+  assert.deepEqual(h.requests.map(r => r.name), ['saved.txt', 'failed.txt', 'failed.txt']);
+  assert.equal(h.reloads(), 1);
+});

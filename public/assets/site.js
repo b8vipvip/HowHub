@@ -55,9 +55,10 @@
         status.textContent = `正在上传 ${saved + errors.length + 1}/${files.length}：${file.name}`;
         try { await uploadAsset(file, token); saved++; } catch (err) { errors.push(`${file.name}: ${err.message}`); reportClientFailure('media', 'upload_ui'); }
       }
-      status.textContent = `成功 ${saved} 个` + (errors.length ? `；失败 ${errors.length} 个：${errors.join('；')}` : '，正在刷新列表');
+      const followup = saved && errors.length ? '。可只重试失败项，刷新页面后可查看已上传文件。' : '';
+      status.textContent = `成功 ${saved} 个` + (errors.length ? `；失败 ${errors.length} 个：${errors.join('；')}${followup}` : '，正在刷新列表');
       uploadInput.value = '';
-      if (saved) {
+      if (saved && !errors.length) {
         window.location.reload();
       } else {
         uploadInput.disabled = false;
