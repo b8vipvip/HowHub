@@ -547,7 +547,9 @@
   });
   // Other webpages put both text/html and text/plain into the clipboard. Clean rich HTML
   // on the server before inserting it; never allow foreign scripts/styles/event handlers.
+  let richPasteSequence = 0;
   editor.addEventListener('paste', async event => {
+    const pasteSequence = ++richPasteSequence;
     const file = [...(event.clipboardData?.files || [])].find(item => item.type.startsWith('image/'));
     if (file) {
       event.preventDefault();
@@ -559,7 +561,15 @@
     if (!html) return; // Browser keeps its native plain-text paste behaviour.
     event.preventDefault();
     if (html.length > 300000) return messageText('复制内容超过 300KB，请分段粘贴。', true);
-    rememberSelection();
+    const selection = window.getSelection();
+    const originalRange = selection.rangeCount ? selection.getRangeAt(0) : null;
+    if (!originalRange || !editor.contains(originalRange.startContainer) || !editor.contains(originalRange.endContainer)) {
+      return messageText('请在正文中选择粘贴位置后重试。', true);
+    }
+    // Range objects are live. Snapshot the endpoints rather than comparing
+    // a cloned Range whose offsets could also move as the editor changes.
+    const { startContainer, startOffset, endContainer, endOffset } = originalRange;
+    const originalHtml = currentHtml();
     messageText('正在整理复制的网页图文…');
     const data = new FormData();
     data.append('csrf_token', token);
@@ -568,6 +578,16 @@
       const response = await fetch('/admin/import/clean', { method: 'POST', credentials: 'same-origin', body: data });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || '解析失败');
+      if (pasteSequence !== richPasteSequence) return;
+      const liveSelection = window.getSelection();
+      const liveRange = liveSelection.rangeCount ? liveSelection.getRangeAt(0) : null;
+      if (sourceMode || document.activeElement !== editor || currentHtml() !== originalHtml
+          || !liveRange || liveRange.startContainer !== startContainer
+          || liveRange.startOffset !== startOffset || liveRange.endContainer !== endContainer
+          || liveRange.endOffset !== endOffset) {
+        return messageText('正文或粘贴位置已变化，未插入网页图文。请重新粘贴。', true);
+      }
+      rememberSelection();
       const template = document.createElement('template');
       template.innerHTML = result.html;
       insertNode(template.content);
@@ -575,6 +595,7 @@
       const images = editor.querySelectorAll('img').length;
       messageText(`网页图文已粘贴（正文现有 ${images} 张图片），请保存文章。若外链图片失效，可从素材库替换。`);
     } catch (error) {
+      if (pasteSequence !== richPasteSequence) return;
       reportClientFailure('editor', 'paste_ui');
       messageText('网页粘贴处理失败：' + error.message + '。可使用上方 AI 导入网页代码。', true);
     }

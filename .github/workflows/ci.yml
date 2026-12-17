@@ -41,6 +41,8 @@ jobs:
         run: php tests/agent_quality_av.php
       - name: Expanded diagram and MathML tests
         run: php tests/agent_rich_diagrams.php
+      - name: Rich paste draft and selection regression
+        run: node --test tests/editor-rich-paste.test.mjs
       - name: Real offline KaTeX advanced formula and trust limits
         run: php tests/agent_katex.php
         env:
