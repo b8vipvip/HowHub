@@ -582,6 +582,7 @@
 
   const importButton = document.getElementById('ai-import-generate');
   const importInput = document.getElementById('ai-source-html');
+  const importSourceUrl = document.getElementById('ai-source-url');
   const importStatus = document.getElementById('ai-import-status');
   if (importButton && importInput && importStatus) {
     importButton.addEventListener('click', async () => {
@@ -593,11 +594,16 @@
       const data = new FormData();
       data.append('csrf_token', token);
       data.append('html', source);
-      data.append('source_url', document.getElementById('ai-source-url')?.value.trim() || '');
+      const sourceUrl = importSourceUrl?.value.trim() || '';
+      data.append('source_url', sourceUrl);
       importButton.disabled = true;
       importStatus.textContent = 'AI 正在提取网页正文并生成 HTML，将自动填入下方源码编辑器…';
       try {
         const result = await readAIStream('/admin/import/generate/stream', data, document.getElementById('ai-import-live'));
+        if (importInput.value.trim() !== source || (importSourceUrl?.value.trim() || '') !== sourceUrl) {
+          importStatus.textContent = '导入来源已修改，旧结果未填入正文。请使用当前来源重试。';
+          return;
+        }
         if (currentHtml() !== original) throw new Error('AI 生成期间你已修改正文，为避免覆盖修改未自动填入。请重试');
         previousAIHtml = original;
         sourceEditor.value = result.html;
@@ -648,6 +654,10 @@
       urlImportStatus.textContent = '正在获取链接并分析内容类型、转存可用资源…';
       try {
         const result = await readAIStream('/admin/import/url/stream', payload, document.getElementById('ai-import-live'));
+        if (urlImportInput.value.trim() !== sourceUrl) {
+          urlImportStatus.textContent = '来源链接已修改，旧结果未填入正文。请使用当前链接重试。';
+          return;
+        }
         if (currentHtml() !== original) throw new Error('生成期间正文已被修改，为避免覆盖编辑器内容，结果未应用');
         previousAIHtml = original;
         sourceEditor.value = result.html;
