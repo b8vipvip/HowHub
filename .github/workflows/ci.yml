@@ -31,6 +31,8 @@ jobs:
         run: php tests/universal_import.php
       - name: URL and video import tests
         run: php tests/url_import.php
+      - name: Media picker upload ownership regression
+        run: node --test tests/media-picker-upload-session.test.mjs
       - name: Compliant discovery agent tests
         run: php tests/agent.php
       - name: Autonomous source research, provenance and rich format tests
