@@ -401,10 +401,12 @@
     }
   }
 
+  let librarySession = 0;
   async function showLibrary(target = 'body', kind = 'all') {
     libraryTarget = target;
     if (target === 'cover' || target === 'replace') kind = 'image';
     dialog.showModal();
+    librarySession++;
     await loadLibrary(kind);
   }
   async function loadLibrary(kind = 'all') {
@@ -465,16 +467,19 @@
   const dialogUpload = document.getElementById('dialog-upload');
   dialogUpload.addEventListener('change', async () => {
     const files = [...dialogUpload.files];
+    dialogUpload.value = '';
+    const session = librarySession;
+    const target = libraryTarget;
+    const isCurrent = () => dialog.open && session === librarySession;
     let success = 0;
     for (const file of files) {
       try {
         const asset = await uploadAsset(file, token);
-        if (libraryTarget !== 'body' && asset.kind !== 'image') throw new Error('这里只能选择图片');
+        if (target !== 'body' && asset.kind !== 'image') throw new Error('这里只能选择图片');
         success++;
-      } catch (err) { reportClientFailure('media', 'upload_ui'); messageText(`${file.name}：${err.message}`, true); }
+      } catch (err) { reportClientFailure('media', 'upload_ui'); if (isCurrent()) messageText(`${file.name}：${err.message}`, true); }
     }
-    dialogUpload.value = '';
-    if (success) await loadLibrary(libraryTarget !== 'body' ? 'image' : 'all');
+    if (success && isCurrent()) await loadLibrary(target !== 'body' ? 'image' : 'all');
   });
 
   document.querySelectorAll('[data-command], [data-action]').forEach(button => {
